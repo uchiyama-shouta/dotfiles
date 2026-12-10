@@ -1,6 +1,7 @@
 { pkgs, self }:
 let
   cfg = self.homeConfigurations.shouta-wsl.config;
+  dsh = import ../dsh/launcher.nix { inherit pkgs; };
   codexMutableActivation = pkgs.writeShellScript "dotfiles-codex-activation" ''
     set -euo pipefail
     ${cfg.lib.bash.initHomeManagerLib}
@@ -14,6 +15,7 @@ let
   requiredTools = with pkgs; [
     codex
     opencode
+    dsh
     htop
     git
     gh
