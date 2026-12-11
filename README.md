@@ -52,6 +52,12 @@ shellコマンドは、gitの読み取り操作を含めて複合コマンドや
 権限を緩める変更はプロジェクト側でも行わないこと。OSレベルの隔離
 (bubblewrapラッパー)は未実装であり、別の段階で設計・検証する。
 
+### DeepSeek Harness
+
+NixOS と WSL の共通設定に DSH を導入する。適用後に ChatGPT プラグインを
+導入し、`dsh web --no-open` で Web UI を起動する。
+ChatGPT OAuth、OpenRouter、OS サンドボックスの使い方は [DSH 導入ガイド](docs/dsh.md) を参照。
+
 ### Docker Sandboxes（検証中）
 
 WSL と NixOS 向け Home Manager に `sbx` を導入し、Nix 開発環境用 Kit を

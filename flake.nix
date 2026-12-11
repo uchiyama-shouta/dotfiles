@@ -26,6 +26,7 @@
       overlays = [
         (import rust-overlay)
         (import ./overlays/codex.nix)
+        (import ./overlays/dsh.nix)
       ];
     in
     flake-utils.lib.eachSystem [ "x86_64-linux" ] (

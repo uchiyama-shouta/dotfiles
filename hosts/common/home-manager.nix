@@ -7,6 +7,7 @@
     ../../git.nix
     ../../codex
     ../../opencode
+    ../../dsh
   ];
   programs.home-manager.enable = true;
   fonts.fontconfig.enable = true;
