@@ -9,7 +9,14 @@ let
       }) (lib.attrValues plugins)
     )
     // {
-      treesitter_runtime = map toString plugins.nvim-treesitter.pkg.dependencies;
+      treesitter_runtime = map toString (
+        plugins.nvim-treesitter.pkg.dependencies
+        # TypeScript, JavaScript, and TSX inherit these shared queries.
+        ++ (with pkgs.vimPlugins.nvim-treesitter.queries; [
+          ecma
+          jsx
+        ])
+      );
     };
   manifest = pkgs.writeText "nix-plugins.lua" ''
     local paths = vim.json.decode([==[${builtins.toJSON paths}]==])
