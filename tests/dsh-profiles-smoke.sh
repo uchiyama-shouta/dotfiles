@@ -27,7 +27,7 @@ check_rows "$acp" '.acp.inject == ["acpAppStartup", "credentials"] and (has("ses
 
 cat > "$acp" <<'YAML'
 - id: acp
-  inject: [existingService]
+  inject: [existingService, agentPresets, pstackPotetoMode]
   config:
     model: local-model
     provider: local
@@ -70,7 +70,7 @@ cmp "$web" "$TMPDIR/web-first"
 test ! -e "$HOME/.dsh/pstack-models.json"
 test ! -e "$HOME/.dsh/pstack-settings.json"
 for profile in web acp; do
-  printf '{"private":true,"dependencies":{"dsh-pstack":"0.5.2","other-plugin":"1.2.3"}}\n' > "$HOME/.dsh/profiles/$profile/package.json"
+  printf '{"private":true,"dependencies":{"dsh-pstack":"0.5.2","other-plugin":"1.2.3"},"dsh":{"profile":{"bundles":["dsh-pstack"]}}}\n' > "$HOME/.dsh/profiles/$profile/package.json"
 done
 bash "$activate"
 models=$HOME/.dsh/pstack-models.json
@@ -79,7 +79,7 @@ test -w "$models"
 test ! -e "$settings"
 jaq -e '.version == 2 and (.roles | length) == 9 and .roles["feature, refactoring"][0].provider == "openrouter-custom" and .roles["judgment and prose"][0].provider == "chatgpt"' "$models"
 check_rows "$acp" '
-  .acp.inject == ["existingService", "acpAppStartup", "credentials", "agentPresets", "pstackPotetoMode"]
+  .acp.inject == ["existingService", "acpAppStartup", "credentials"]
   and .acp.config.model == "local-model"
 '
 yq -e '[.[] | select(has("insert")) | .insert[] | select(.id == "agent-preset-registry")] | length == 1' "$acp"
@@ -97,6 +97,14 @@ cmp "$acp" "$TMPDIR/acp-pstack"
 mv "$models" "$HOME/.dsh/pstack-models.mdc"
 bash "$activate"
 test ! -e "$models"
+
+manifest=$HOME/.dsh/profiles/acp/package.json
+yq -i '.dsh.profile.bundles = []' "$manifest"
+bash "$activate"
+check_rows "$acp" '.acp.inject == ["existingService", "acpAppStartup", "credentials"]'
+yq -i 'del(.dependencies["dsh-pstack"])' "$manifest"
+bash "$activate"
+cmp "$acp" "$TMPDIR/acp-pstack"
 
 printf -- '[]\n---\n[]\n' > "$acp"
 cp "$acp" "$TMPDIR/invalid"

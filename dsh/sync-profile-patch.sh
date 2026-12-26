@@ -38,7 +38,8 @@ case "$profile" in
     # shellcheck disable=SC2016
     yq -i '
       load(strenv(DSH_PROFILE_PATCH_TEMPLATE)) as $template |
-      (.[] | select(.id == "acp") | .inject) |= ((. // []) + $template[0].inject | unique)
+      (.[] | select(.id == "acp") | .inject) |=
+        ((. // []) | map(select(. != "agentPresets" and . != "pstackPotetoMode")) | . + $template[0].inject | unique)
     ' "$next"
     ;;
 esac
@@ -53,8 +54,7 @@ if [[ -f "$manifest" ]] && yq -e '.dependencies["dsh-pstack"] != null' "$manifes
     # shellcheck disable=SC2016
     yq -i '
       ([.[].id] + [.[] | select(has("insert")) | .insert[].id]) as $ids |
-      . + [load(strenv(DSH_PSTACK_PATCH_TEMPLATE))[] | select($ids | contains(["agent-preset-registry"]) | not)] |
-      (.[] | select(.id == "acp") | .inject) |= ((. // []) + ["agentPresets", "pstackPotetoMode"] | unique)
+      . + [load(strenv(DSH_PSTACK_PATCH_TEMPLATE))[] | select($ids | contains(["agent-preset-registry"]) | not)]
     ' "$next"
   fi
 fi

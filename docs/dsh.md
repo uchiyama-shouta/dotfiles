@@ -76,6 +76,8 @@ Poteto workflowとAgent Teamsは本体の既定値で無効。
 
 ACPに不足するプリセット登録基盤だけをプロファイルパッチへ追加する。
 Webは既存の基盤を使い、ACPの親エージェントは従来の構成を使う。
+ACPの起動はpstackのサービスに依存させない。以前追加した `agentPresets`・`pstackPotetoMode` の
+`inject` は再適用時に除去し、pstackの無効化・削除後もACPを起動できるようにする。
 読み取り専用レビューには `readonly` を指定し、権限昇格を承認しない。
 `comment-sicko` のシェルには同じread-only policyがない。
 プラグイン自体はホストユーザー権限で動作する。
