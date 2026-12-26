@@ -4,13 +4,3 @@
       name: '@deepseek-ai/dsh-agent-preset-registry'
       config:
         default: standard
-    - id: preset-standard
-      name: '@deepseek-ai/dsh-agent-preset'
-      config:
-        id: standard
-        plugins: []
-- id: acp
-  inject: [acpAppStartup, credentials, agentPresets, pstackPotetoMode]
-- id: agent-team
-  config:
-    defaultEnabled: false

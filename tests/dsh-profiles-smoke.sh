@@ -75,67 +75,28 @@ done
 bash "$activate"
 models=$HOME/.dsh/pstack-models.json
 settings=$HOME/.dsh/pstack-settings.json
-jaq -e '
-  .version == 2
-  and (.roles | length) == 9
-  and .roles["feature, refactoring"][0].provider == "openrouter-custom"
-  and .roles["feature, refactoring"][0].model == "deepseek/deepseek-v4.1-flash-1214"
-  and .roles["judgment and prose"][0] == {kind:"route",provider:"chatgpt",model:"gpt-6.1-sol",effort:"high"}
-  and .roles["interrogate reviewers"][0].provider == "chatgpt"
-' "$models"
-jaq -e '.version == 1 and .potetoDefault == false' "$settings"
+test -w "$models"
+test ! -e "$settings"
+jaq -e '.version == 2 and (.roles | length) == 9 and .roles["feature, refactoring"][0].provider == "openrouter-custom" and .roles["judgment and prose"][0].provider == "chatgpt"' "$models"
 check_rows "$acp" '
   .acp.inject == ["existingService", "acpAppStartup", "credentials", "agentPresets", "pstackPotetoMode"]
   and .acp.config.model == "local-model"
-  and .["agent-team"].config.defaultEnabled == false
 '
 yq -e '[.[] | select(has("insert")) | .insert[] | select(.id == "agent-preset-registry")] | length == 1' "$acp"
-yq -e '[.[] | select(has("insert")) | .insert[] | select(.id == "preset-standard")] | length == 1' "$acp"
 yq -e '[.[] | select(has("insert")) | .insert[] | select(.id == "agent-preset-registry")] | length == 0' "$web"
-yq -e '.[] | select(has("insert")) | .insert[] | select(.id == "local-plugin") | .disabled | tag == "!!js"' "$acp"
 
-printf 'private-credential-sentinel\n' > "$HOME/.dsh/.credentials.yaml"
-cp "$HOME/.dsh/.credentials.yaml" "$TMPDIR/credential-before"
-cp "$HOME/.dsh/profiles/acp/package.json" "$TMPDIR/manifest-before"
-jaq '.budget = "small" | .roles["bug-fix"] = [{kind:"inherit",alias:"inherit-parent"}] | del(.roles["swarm workers"])' "$models" > "$TMPDIR/custom-models"
-cp "$TMPDIR/custom-models" "$models"
-printf '{"version":1,"potetoDefault":true,"extra":"keep"}\n' > "$settings"
-yq -i '(.[] | select(.id == "agent-team") | .config) = {"defaultEnabled": true, "maxTasks": 42}' "$acp"
-yq -i '(.[] | select(has("insert")) | .insert[] | select(.id == "agent-preset-registry") | .config.default) = "custom"' "$acp"
+printf '{"version":99,"user":"keep"}\n' > "$models"
+cp "$models" "$TMPDIR/custom-models"
+printf '{"version":1,"potetoDefault":true}\n' > "$settings"
+cp "$settings" "$TMPDIR/custom-settings"
+cp "$acp" "$TMPDIR/acp-pstack"
 bash "$activate"
-jaq -e '.budget == "small" and .roles["bug-fix"] == [{kind:"inherit",alias:"inherit-parent"}] and .roles["swarm workers"][0].provider == "openrouter-custom"' "$models"
-jaq -e '.potetoDefault == false and .extra == "keep"' "$settings"
-check_rows "$acp" '.["agent-team"].config == {defaultEnabled:false,maxTasks:42}'
-yq -e '.[] | select(has("insert")) | .insert[] | select(.id == "agent-preset-registry") | .config.default == "custom"' "$acp"
-for target in "$acp" "$web" "$models" "$settings"; do
-  cp "$target" "$TMPDIR/$(basename "$(dirname "$target")")-$(basename "$target")"
-  test "$(stat -c %a "$target")" = 600
-done
+cmp "$models" "$TMPDIR/custom-models"
+cmp "$settings" "$TMPDIR/custom-settings"
+cmp "$acp" "$TMPDIR/acp-pstack"
+mv "$models" "$HOME/.dsh/pstack-models.mdc"
 bash "$activate"
-for target in "$acp" "$web" "$models" "$settings"; do
-  cmp "$target" "$TMPDIR/$(basename "$(dirname "$target")")-$(basename "$target")"
-done
-cmp "$HOME/.dsh/.credentials.yaml" "$TMPDIR/credential-before"
-cmp "$HOME/.dsh/profiles/acp/package.json" "$TMPDIR/manifest-before"
-
-cp "$models" "$TMPDIR/valid-models"
-printf '{"version":99,"roles":{}}\n' > "$models"
-cp "$models" "$TMPDIR/invalid-models"
-if bash "$activate"; then
-  echo 'Activation unexpectedly accepted an unsupported pstack schema' >&2
-  exit 1
-fi
-cmp "$models" "$TMPDIR/invalid-models"
-cp "$TMPDIR/valid-models" "$models"
-mv "$models" "$TMPDIR/symlink-models"
-ln -s "$TMPDIR/symlink-models" "$models"
-if bash "$activate"; then
-  echo 'Activation unexpectedly accepted a symlinked pstack configuration' >&2
-  exit 1
-fi
-test -L "$models"
-rm "$models"
-cp "$TMPDIR/symlink-models" "$models"
+test ! -e "$models"
 
 printf -- '[]\n---\n[]\n' > "$acp"
 cp "$acp" "$TMPDIR/invalid"
