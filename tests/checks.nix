@@ -53,6 +53,18 @@ in
     pkgs.runCommand "dotfiles-host-tools" { } ''
       touch $out
     '';
+  orca =
+    let
+      hasOrca = host: builtins.elem pkgs.orca-ide host.home.packages;
+    in
+    assert hasOrca hostConfigs.shota-nixos;
+    assert !hasOrca cfg;
+    pkgs.runCommand "dotfiles-orca-packaging" { } ''
+      test -x ${pkgs.lib.getExe pkgs.orca-ide}
+      grep -Ex 'Exec=orca-ide( %U)?' ${pkgs.orca-ide}/share/applications/orca-ide.desktop
+      test -d ${pkgs.orca-ide}/share/icons
+      touch $out
+    '';
   neovim =
     pkgs.runCommand "dotfiles-neovim-smoke"
       {

@@ -58,6 +58,16 @@ NixOS と WSL の共通設定に DSH を導入する。適用後に ChatGPT プ�
 導入し、`dsh web --no-open` で Web UI を起動する。
 ChatGPT OAuth、OpenRouter、OS サンドボックスの使い方は [DSH 導入ガイド](docs/dsh.md) を参照。
 
+### Orca（NixOS）
+
+NixOS で `orca-ide` を起動する。GNOME のスクリーンリーダーの `orca` とは別のコマンド。
+Nix は [Orca のパッケージ定義](overlays/orca.nix)で固定した Linux AppImage を展開し、
+アプリランチャーも配置する。Orca の設定からランチャーを再登録する必要はない。
+
+Orca で **DeepSeek Harness Chat** を選ぶと、Orca は PATH 上の `dsh` を `--profile acp` で起動する。
+Terminal モードのコマンド欄は Chat の起動には使われない。モデル一覧は `orca-ide agent models --agent dsh` でも確認できる。
+Orca のワークスペースやセッションは Orca に保存し、dotfiles では管理しない。
+
 ### Docker Sandboxes（検証中）
 
 WSL と NixOS 向け Home Manager に `sbx` を導入し、Nix 開発環境用 Kit を
