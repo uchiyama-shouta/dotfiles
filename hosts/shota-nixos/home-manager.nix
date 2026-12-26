@@ -3,6 +3,7 @@
   imports = [
     ../common/home-manager.nix
     ../../sandbox
+    ../../orca
   ];
   home = {
     username = "shota";
