@@ -44,6 +44,111 @@ OTel は `dsh` ランチャーで無効にする。
 NixOS の Orca で **DeepSeek Harness Chat** を開き、モデルを選ぶ。OpenRouter、1214、ChatGPT の候補は
 `orca-ide agent models --agent dsh` でも確認できる。既存のチャットが古い候補を表示している場合は、新しいチャットを開く。
 
+## ネイティブ版pstack
+
+Home Manager適用後、既存のDSHプロセスを終了してから実行する。
+
+```sh
+dsh-install-chatgpt
+dsh-install-pstack
+```
+
+`dsh-install-pstack` はDSHのプラグイン管理CLIでWeb・ACPに `dsh-pstack@0.5.2` を追加する。
+既存のプロファイルマニフェストをテンプレートで置き換えず、他の依存パッケージと認証情報を保持する。
+Home Manager適用時のネットワークアクセスは追加しない。プラグイン未導入ならpstack設定も作らない。
+インストール途中で失敗した場合は、同じコマンドを再実行する。
+`DSH_HOME` を指定した導入にも対応するが、Home Managerが再適用する対象は従来どおり `~/.dsh` のみ。
+
+| コンポーネント | 固定バージョン |
+|---|---|
+| DSH | 0.2.2-rc.5 |
+| DSH専用Node.js | 24.22.1 |
+| dsh-pstack | 0.5.2 |
+| ChatGPTプラグイン | 0.1.24 |
+
+[dsh-pstack 0.5.2](https://github.com/l246804/dsh-pstack/tree/v0.5.2) はDSH 0.2.2-rc.2以上、
+Node.js 24.21.1以上を要求する。Node.js 24.21.1は公式配布に存在しないため、
+dsh-pstackの開発環境と同じ24.22.1を公式アーカイブのSHA-256で固定した。
+変更対象はDSH専用ランタイムで、共通のNode.jsパッケージは変更しない。
+
+インストール時、pnpmはCordisやDSH APIのmissing peer警告を表示する。
+DSHのプロファイルは `autoInstallPeers: false` とし、これらを本体のruntime resolverから共有する構成になっている。
+単独の `pnpm peers check` の成功とは分けて、固定した本体とプラグインを組み合わせた実行テストで互換性を確認する。
+
+### 初期設定と役割別モデル
+
+`$DSH_HOME/pstack-models.json` の不足する役割に次の初期値を補う。
+既存の役割別ルート、budget、未管理のフィールドは保持する。
+
+| 役割 | プロバイダー / モデル |
+|---|---|
+| feature, refactoring・bug-fix・perf-issue・hillclimb | openrouter-custom / deepseek/deepseek-v4.1-flash-1214 |
+| arena runners・swarm workers | openrouter-custom / deepseek/deepseek-v4.1-flash-1214 |
+| judgment and prose・arena cross-judge pool・interrogate reviewers | chatgpt / gpt-6.1-sol（high） |
+
+`gpt-6.1-sol` は検証時にChatGPTアカウントのモデル一覧で確認したID。
+別のアカウントで提供されない場合は、Webのpstack設定のRole modelsで利用可能なGPTに変更する。
+Skillは `pstack_roles` を参照して委譲先を選ぶ。プリセット名だけでモデルが切り替わるわけではなく、
+`pstack_subagent` の `provider`・`model`・`reasoning_effort` で明示的に指定する。
+Orcaの通常会話のモデル選択は引き続きOrca側で行う。
+
+`pstack-settings.json` の `potetoDefault` と、両プロファイルの `agent-team.config.defaultEnabled` は
+導入・Home Manager再適用時に `false` にする。他の設定は保持する。
+通常の依頼にはPoteto workflowを常時注入しない。
+必要な会話で `/poteto-mode` と指示し、`skill` ツールで `poteto-mode` を読み込ませる。
+Webの会話単位のworkflowスイッチも利用できる。AGENTS.mdにはワークフローを追加しない。
+
+設定は書き込み可能な通常ファイルとして更新し、内容が同じなら置き換えない。
+JSONの未対応バージョンやシンボリックリンクは上書きせず失敗する。
+旧 `pstack-models.mdc` だけがある場合は、既存のDSHを一度起動してプラグインに移行させてから再実行する。
+
+### ACPの構成と権限
+
+DSH 0.2.2-rc.5の標準ACPにはプリセット登録基盤がないため、導入時に
+`@deepseek-ai/dsh-agent-preset-registry` と空の `standard` プリセットを追加する。
+ACPの初期化は認証、登録基盤、`pstackPotetoMode` の準備を待つ。
+ACPの親は既存のホスト構成のままで、子に `poteto-agent`・`comment-sicko`・`readonly` を明示指定できる。
+Webには既存の登録基盤があるため重複追加しない。DSH本体の変更や独自フォークは不要。
+
+レビューを読み取り専用で行う場合は **`readonly`** を指定する。
+ファイルツールの書き込みと、シェルによる作業ディレクトリへの書き込みが拒否されることを検証した。
+標準ACPでは親から継承した書き込みツールが子の一覧に見える場合もあるが、実行時のsandbox policyが拒否する。
+権限昇格の要求は承認しない。`comment-sicko` のシェルには同じread-only policyが設定されないため、
+強制的な読み取り専用レビューには使用しない。
+
+プラグインはホストユーザー権限のJavaScriptとして実行され、エージェント用OSサンドボックスの外側にある。
+0.5.2のサーバー実装はSkill提供、モデル・役割の列挙、DSHへの委譲、設定・セッション修復を扱う。
+修復機能は既存セッションを書き換え得るため、導入処理では呼ばない。
+推奨プラグインの一括有効化とAgent Teamsの常時有効化も行わない。
+
+### 自動検証と残る確認
+
+2026-12-26にNixOS上の隔離したDSH_HOMEで次を検証した。
+
+- 固定バージョンのインストールとACP初期化、子プリセット登録。
+- 実モデルのDeepSeek 1214からChatGPT `gpt-6.1-sol` の `readonly` 子への委譲と応答取得。
+- DSHの `request/context` セッションログに親・子それぞれのprovider/modelが残ること。
+- ローカル模擬APIによるPotetoの既定無効、明示したSkillの読み込み、ファイル・シェルの書き込み拒否。
+- 同じDSH_HOMEを使う2つのACPクライアントの並列実行。
+- Nixの回帰テストによる既存設定・認証ファイルの保持、再適用時の冪等性、不正形式・symlinkの拒否。
+
+模擬APIの統合テストは、プラグイン導入時だけネットワークを使い、テスト時には外部モデルや認証を使わない。
+
+```sh
+pstack_test_home=$(mktemp -d)
+DSH_HOME="$pstack_test_home" dsh-install-pstack
+DSH_HOME="$pstack_test_home" node tests/dsh-pstack-acp-smoke.mjs
+```
+
+このテストは一時作業ディレクトリを自動削除する。`DSH_SMOKE_KEEP=1` でログを残せる。
+設定保持のテストは `nix build --no-link path:.#checks.x86_64-linux.dsh-profiles` で実行する。
+
+Orcaから既存のDeepSeek・ChatGPTのモデル一覧は取得できた。
+新構成を適用したOrca GUI上の操作・複数チャットの並列動作、およびWSLでの実行は未検証。
+利用者が外出中のためGUI確認をスキップして実装・自動検証を進めており、
+これらを合格済みとは扱わない。Home Managerの実環境への適用も行っていない。
+Arona Harness側のskills-only版の削除は、実環境への移行完了後に別Issueで扱う。
+
 ## OS サンドボックス
 
 DSH 標準の Linux サンドボックスを使用する。ランチャーは bubblewrap を PATH に追加し、
