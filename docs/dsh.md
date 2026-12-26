@@ -6,10 +6,12 @@
 WSL の Linux ファイルシステムまたは NixOS 上で、作業するプロジェクトのディレクトリから起動する。
 
 ```sh
-dsh plugin --profile web add dsh-plugin-chatgpt@0.1.24 --save-exact
+dsh-install-chatgpt
 dsh web --no-open
 ```
 
+`dsh-install-chatgpt` は DSH の CLI を使い、Web と ACP の両方に固定バージョンのプラグインを入れる。
+Home Manager の適用中に npm へ接続したり、既存のプロファイルマニフェストを置き換えたりはしない。
 初回は npm レジストリから DSH 本体と ChatGPT プラグインを取得する。
 端末に表示された URL をブラウザーで開く。既定の待ち受け先は `127.0.0.1:3080`。
 ポートが使用中なら `dsh web --no-open --port 3081` で変更できる。終了は起動した端末で Ctrl+C。
@@ -25,18 +27,22 @@ DSH 本体のバージョンは [Nix の定義](../overlays/dsh.nix) で固定�
   ブラウザーから WSL のコールバックに届かない場合は、ブラウザーの最終リダイレクト URL を
   ChatGPT カードに貼り付ける。アカウントのモデル一覧から使用するモデルを有効にし、
   会話のモデル選択欄から選ぶ。[プラグインの手順](https://github.com/ckanner/dsh-plugin-chatgpt)
-- **OpenRouter** は Settings → Models → Add provider から OpenRouter を選び、API キーを保存する。
-  一覧に表示されない場合は **Custom model API** で provider ID を `openrouter`、Base URL を
-  `https://openrouter.ai/api/v1`、API を **OpenAI Chat Completions** に設定し、使用する
-  OpenRouter のモデル ID を追加する。会話のモデル選択欄から選び、短いメッセージで応答を確認する。
+- **OpenRouter** と **OpenRouter Custom** は Settings → Models でそれぞれ API キーを保存する。
+  `openrouter-custom` には `DeepSeek: DeepSeek V4.1 Flash 1214` を定義済み。
+  会話のモデル選択欄から選び、短いメッセージで応答を確認する。
   他のプロバイダーもこの画面から追加できる。[DSH のプロバイダー設定](https://deepseek-harness.github.io/deepseek-harness/en/guide/providers)
 
-API キーと OAuth は Web UI で登録する。キーは DSH のローカル credential store に、
-OAuth の認証情報はプラグインのローカル保存領域に入る。
-Home Manager の適用時に `~/.dsh/profiles/web/cordis.patch.yml` の
-`session-log-deepseek.config.enabled` を `false` にする。既存の設定項目は保持する。
-`DSH_HOME` を変更している場合は、そのディレクトリの Web プロファイルにも同じ設定を追加する。
+API キーと OAuth は Web UI で登録する。同じ `DSH_HOME` の Web と ACP は、DSH の
+ローカル credential store と ChatGPT プラグインの OAuth 状態を共有する。dotfiles はキーの参照名だけを管理する。
+
+Home Manager は `~/.dsh/profiles/{web,acp}/cordis.patch.yml` に不足するモデル設定とプロバイダーを追加する。
+既存の既定モデル、プロバイダー設定、他のパッチは保持する。Web のセッションログ送信は引き続き無効にし、
+ACP では保存済み認証情報を読み込んでから最初のモデル一覧を返すようにする。ACP の起動モデルは変更しない。
+`DSH_HOME` を変えた場合、そのディレクトリのプロファイルは Home Manager の適用対象外。
 OTel は `dsh` ランチャーで無効にする。
+
+NixOS の Orca で **DeepSeek Harness Chat** を開き、モデルを選ぶ。OpenRouter、1214、ChatGPT の候補は
+`orca-ide agent models --agent dsh` でも確認できる。既存のチャットが古い候補を表示している場合は、新しいチャットを開く。
 
 ## OS サンドボックス
 

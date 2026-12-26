@@ -6,23 +6,33 @@
 }:
 let
   dsh = import ./launcher.nix { inherit pkgs; };
-  yq = lib.getExe pkgs.yq-go;
-  profilePatch = "${config.home.homeDirectory}/.dsh/profiles/web/cordis.patch.yml";
+  syncProfilePatch = pkgs.writeShellApplication {
+    name = "dsh-sync-profile-patch";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.yq-go
+    ];
+    runtimeEnv.DSH_MODEL_PATCH_TEMPLATE = "${./models.patch.yml}";
+    text = builtins.readFile ./sync-profile-patch.sh;
+  };
+  installChatgpt = pkgs.writeShellApplication {
+    name = "dsh-install-chatgpt";
+    text = ''
+      for profile in web acp; do
+        ${lib.getExe dsh} plugin --profile "$profile" add dsh-plugin-chatgpt@0.1.24 --save-exact
+      done
+    '';
+  };
+  profiles = "${config.home.homeDirectory}/.dsh/profiles";
 in
 {
-  home.packages = [ dsh ];
+  home.packages = [
+    dsh
+    installChatgpt
+  ];
 
-  home.activation.dshSessionLog = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    dsh_patch=${lib.escapeShellArg profilePatch}
-    if [[ ! -e "$dsh_patch" && ! -L "$dsh_patch" ]]; then
-      run ${pkgs.coreutils}/bin/install -Dm600 ${./web.patch.yml} "$dsh_patch"
-    else
-      ${yq} -e 'tag == "!!seq" or tag == "!!null"' "$dsh_patch" >/dev/null
-      if [[ "$(${yq} 'any_c(.id == "session-log-deepseek")' "$dsh_patch")" == true ]]; then
-        run ${yq} -i '(.[] | select(.id == "session-log-deepseek") | .config.enabled) = false' "$dsh_patch"
-      else
-        run ${yq} -i '(. // []) + load("${./web.patch.yml}")' "$dsh_patch"
-      fi
-    fi
+  home.activation.dshProfilePatches = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${lib.getExe syncProfilePatch} ${lib.escapeShellArg "${profiles}/web/cordis.patch.yml"} ${./web.patch.yml} web
+    run ${lib.getExe syncProfilePatch} ${lib.escapeShellArg "${profiles}/acp/cordis.patch.yml"} ${./acp.patch.yml} acp
   '';
 }
