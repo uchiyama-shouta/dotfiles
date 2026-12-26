@@ -38,10 +38,26 @@ case "$profile" in
     # shellcheck disable=SC2016
     yq -i '
       load(strenv(DSH_PROFILE_PATCH_TEMPLATE)) as $template |
-      (.[] | select(.id == "acp") | .inject) |= ((. // []) + $template[0].inject | unique)
+      (.[] | select(.id == "acp") | .inject) |=
+        ((. // []) | map(select(. != "agentPresets" and . != "pstackPotetoMode")) | . + $template[0].inject | unique)
     ' "$next"
     ;;
 esac
+
+dsh_home=$(dirname -- "$(dirname -- "$dir")")
+manifest=$dir/package.json
+if [[ -f "$manifest" ]] && yq -e '.dependencies["dsh-pstack"] != null' "$manifest" >/dev/null; then
+  if [[ ! -e "$dsh_home/pstack-models.mdc" ]]; then
+    cp --update=none --no-preserve=mode -- "$DSH_PSTACK_MODELS_TEMPLATE" "$dsh_home/pstack-models.json"
+  fi
+  if [[ "$profile" == acp ]]; then
+    # shellcheck disable=SC2016
+    yq -i '
+      ([.[].id] + [.[] | select(has("insert")) | .insert[].id]) as $ids |
+      . + [load(strenv(DSH_PSTACK_PATCH_TEMPLATE))[] | select($ids | contains(["agent-preset-registry"]) | not)]
+    ' "$next"
+  fi
+fi
 
 if ! cmp -s -- "$source" "$next"; then
   mv -T -- "$next" "$target"

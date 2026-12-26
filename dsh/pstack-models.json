@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "roles": {
+    "feature, refactoring": [{ "kind": "route", "provider": "openrouter-custom", "model": "deepseek/deepseek-v4.1-flash-1214" }],
+    "bug-fix": [{ "kind": "route", "provider": "openrouter-custom", "model": "deepseek/deepseek-v4.1-flash-1214" }],
+    "perf-issue": [{ "kind": "route", "provider": "openrouter-custom", "model": "deepseek/deepseek-v4.1-flash-1214" }],
+    "hillclimb": [{ "kind": "route", "provider": "openrouter-custom", "model": "deepseek/deepseek-v4.1-flash-1214" }],
+    "judgment and prose": [{ "kind": "route", "provider": "chatgpt", "model": "gpt-6.1-sol", "effort": "high" }],
+    "arena runners": [{ "kind": "route", "provider": "openrouter-custom", "model": "deepseek/deepseek-v4.1-flash-1214" }],
+    "arena cross-judge pool": [{ "kind": "route", "provider": "chatgpt", "model": "gpt-6.1-sol", "effort": "high" }],
+    "swarm workers": [{ "kind": "route", "provider": "openrouter-custom", "model": "deepseek/deepseek-v4.1-flash-1214" }],
+    "interrogate reviewers": [{ "kind": "route", "provider": "chatgpt", "model": "gpt-6.1-sol", "effort": "high" }]
+  }
+}

@@ -12,7 +12,11 @@ let
       pkgs.coreutils
       pkgs.yq-go
     ];
-    runtimeEnv.DSH_MODEL_PATCH_TEMPLATE = "${./models.patch.yml}";
+    runtimeEnv = {
+      DSH_MODEL_PATCH_TEMPLATE = "${./models.patch.yml}";
+      DSH_PSTACK_PATCH_TEMPLATE = "${./pstack.patch.yml}";
+      DSH_PSTACK_MODELS_TEMPLATE = "${./pstack-models.json}";
+    };
     text = builtins.readFile ./sync-profile-patch.sh;
   };
   installChatgpt = pkgs.writeShellApplication {
@@ -23,12 +27,27 @@ let
       done
     '';
   };
+  installPstack = pkgs.writeShellApplication {
+    name = "dsh-install-pstack";
+    text = ''
+      dsh_home="''${DSH_HOME:-$HOME/.dsh}"
+      for profile in web acp; do
+        ${lib.getExe dsh} plugin --profile "$profile" add dsh-pstack@0.5.2 --save-exact
+        case "$profile" in
+          web) profile_patch=${./web.patch.yml} ;;
+          acp) profile_patch=${./acp.patch.yml} ;;
+        esac
+        ${lib.getExe syncProfilePatch} "$dsh_home/profiles/$profile/cordis.patch.yml" "$profile_patch" "$profile"
+      done
+    '';
+  };
   profiles = "${config.home.homeDirectory}/.dsh/profiles";
 in
 {
   home.packages = [
     dsh
     installChatgpt
+    installPstack
   ];
 
   home.activation.dshProfilePatches = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

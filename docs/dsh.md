@@ -44,6 +44,50 @@ OTel は `dsh` ランチャーで無効にする。
 NixOS の Orca で **DeepSeek Harness Chat** を開き、モデルを選ぶ。OpenRouter、1214、ChatGPT の候補は
 `orca-ide agent models --agent dsh` でも確認できる。既存のチャットが古い候補を表示している場合は、新しいチャットを開く。
 
+## ネイティブ版pstack
+
+Home Manager適用後、DSHを終了してから実行する。
+
+```sh
+dsh-install-chatgpt
+dsh-install-pstack
+```
+
+[dsh-pstack 0.5.2](https://github.com/l246804/dsh-pstack/tree/v0.5.2) をWeb・ACPに追加する。
+DSH 0.2.2-rc.5とChatGPTプラグイン0.1.24を維持し、DSH専用Node.jsを24.22.1に固定する。
+ダウンロードはこの導入コマンドで行い、Home Manager適用時には行わない。
+別の保存先を使う場合は `DSH_HOME` に絶対パスを指定する。Home Managerの管理対象は `~/.dsh` のみ。
+
+役割別モデルは `pstack-models.json` がない場合だけ初期配置する。
+既存のJSONや旧 `pstack-models.mdc` は上書きせず、編集・移行はpstackに任せる。
+
+| 役割 | 初期モデル |
+|---|---|
+| 実装・不具合修正・性能改善・arena runners・swarm workers | openrouter-custom / deepseek/deepseek-v4.1-flash-1214 |
+| judgment and prose・arena cross-judge pool・interrogate reviewers | chatgpt / gpt-6.1-sol（high） |
+
+通常会話のモデルはOrcaで選択する。Skillは `pstack_roles` を参照し、
+`pstack_subagent` の `provider`・`model` で委譲先を指定する。
+GPTの提供状況が異なる場合はWebのRole modelsで変更する。
+
+Poteto workflowとAgent Teamsは本体の既定値で無効。
+保存済みの設定は保持し、Home Manager再適用時にも書き戻さない。
+必要な会話で `/poteto-mode` と指示し、`skill` ツールで読み込ませる。
+
+ACPに不足するプリセット登録基盤だけをプロファイルパッチへ追加する。
+Webは既存の基盤を使い、ACPの親エージェントは従来の構成を使う。
+ACPの起動はpstackのサービスに依存させない。以前追加した `agentPresets`・`pstackPotetoMode` の
+`inject` は再適用時に除去し、pstackの無効化・削除後もACPを起動できるようにする。
+読み取り専用レビューには `readonly` を指定し、権限昇格を承認しない。
+`comment-sicko` のシェルには同じread-only policyがない。
+プラグイン自体はホストユーザー権限で動作する。
+
+隔離環境で実モデルのDeepSeek→GPT委譲、使用モデルのログ記録、
+書き込み拒否、Potetoの既定無効・明示読み込み、ACPクライアント2つの並列実行を確認した。
+配置と既存設定保持の回帰テストは `nix build --no-link path:.#checks.x86_64-linux.dsh-profiles`。
+実環境への適用、適用後のOrca GUI、WSLでの実動作は未確認。
+Arona Harness側のskills-only版削除は移行完了後に別Issueで扱う。
+
 ## OS サンドボックス
 
 DSH 標準の Linux サンドボックスを使用する。ランチャーは bubblewrap を PATH に追加し、

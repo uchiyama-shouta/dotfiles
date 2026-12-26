@@ -1,0 +1,6 @@
+# ACP roots keep the host composition; only explicitly selected children use presets.
+- insert:
+    - id: agent-preset-registry
+      name: '@deepseek-ai/dsh-agent-preset-registry'
+      config:
+        default: standard
