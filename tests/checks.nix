@@ -9,6 +9,13 @@ let
       cfg.home.activation.codexMutableSettings.data
     }
   '';
+  dshProfileActivation = pkgs.writeShellScript "dotfiles-dsh-profile-activation" ''
+    set -euo pipefail
+    ${cfg.lib.bash.initHomeManagerLib}
+    ${pkgs.lib.replaceStrings [ cfg.home.homeDirectory ] [ "@TEST_HOME@" ]
+      cfg.home.activation.dshProfilePatches.data
+    }
+  '';
   hostConfigs = builtins.mapAttrs (_: host: host.config) self.homeConfigurations // {
     shota-nixos = self.nixosConfigurations.shota-nixos.config.home-manager.users.shota;
   };
@@ -158,6 +165,21 @@ in
         ' ${file}
         jaq -e '(.permission.bash | keys[0] == "*" and (keys | length) == 4)' ${file}
         jaq -e '(.permission.read | keys[0] == "*" and (keys | length) == 4)' ${file}
+        touch $out
+      '';
+  dsh-profiles =
+    pkgs.runCommand "dotfiles-dsh-profiles"
+      {
+        nativeBuildInputs = with pkgs; [
+          bash
+          coreutils
+          gnused
+          jaq
+          yq-go
+        ];
+      }
+      ''
+        bash ${./dsh-profiles-smoke.sh} ${dshProfileActivation}
         touch $out
       '';
   codex-settings =

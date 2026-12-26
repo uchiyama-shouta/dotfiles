@@ -1,0 +1,25 @@
+- id: agent-default-model
+  config:
+    provider: openrouter-custom
+    model: deepseek/deepseek-v4.1-flash-1214
+- id: llm-pi-ai
+  config:
+    providers:
+      openrouter:
+        apiKeyEnv: OPENROUTER_API_KEY
+      openrouter-custom:
+        displayName: OpenRouter Custom
+        apiKeyEnv: OPENROUTER_CUSTOM_API_KEY
+        api: openai-completions
+        baseURL: https://openrouter.ai/api/v1
+        models:
+          - id: deepseek/deepseek-v4.1-flash-1214
+            name: "DeepSeek: DeepSeek V4.1 Flash 1214"
+            contextWindow: 1048576
+            maxTokens: 65536
+            input: [text, image]
+            reasoningEfforts:
+              off: null
+              low: low
+              medium: medium
+              high: high
