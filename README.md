@@ -70,6 +70,78 @@ Orca で **DeepSeek Harness Chat** を選ぶと、Orca は PATH 上の `dsh` を
 Terminal モードのコマンド欄は Chat の起動には使われない。モデル一覧は `orca-ide agent models --agent dsh` でも確認できる。
 Orca のワークスペースやセッションは Orca に保存し、dotfiles では管理しない。
 
+### APIキー管理（fnox + age、NixOS）
+
+NixOS に `fnox` と `age` を導入する。WSL には導入しない。
+可変設定、暗号化済みの値、age 秘密鍵は端末ローカルに置き、dotfiles リポジトリや
+Home Manager の管理に含めず、Git と Nix store にも入れない。
+Orca と DSH のプロバイダ認証は変更せず、fnox は明示的な `fnox exec` のときだけ
+対象コマンドへ値を渡す。
+
+初回は `~/.config/fnox` を用意する。既存の `age.txt` と `config.toml` は上書きせず、
+内容を確認して再利用する。ディレクトリは 700、秘密鍵と設定は 600 にする。
+`age-keygen -y` が出力する公開鍵（`age1...`）だけを `config.toml` に書き、
+秘密鍵は設定ファイルへ書かない。
+
+```sh
+mkdir -p ~/.config/fnox
+chmod 700 ~/.config/fnox
+test -e ~/.config/fnox/age.txt || age-keygen -o ~/.config/fnox/age.txt
+chmod 600 ~/.config/fnox/age.txt
+age-keygen -y ~/.config/fnox/age.txt
+```
+
+`~/.config/fnox/config.toml` がなければ作成し、600 にする。`recipients` には
+`age-keygen -y` の出力だけを入れる。`env = "exec"` で通常のシェルには注入せず、
+`if_missing = "error"` で登録した値を解決できないときはコマンドを起動しない。
+CLI のオプションと挙動は [fnox v1.39.0 の CLI ドキュメント](https://github.com/jdx/fnox/tree/v1.39.0/docs/cli) を参照する。
+
+```toml
+default_provider = "age"
+env = "exec"
+if_missing = "error"
+
+[providers.age]
+type = "age"
+recipients = ["age1..."]
+```
+
+登録と更新は、値の引数もシェル履歴も残さない非表示の対話入力で行う。
+`-c` で同じグローバル設定を明示し、作業ディレクトリの `fnox.toml` を使わない。
+`--global` は `~/.config/fnox/config.toml` の `[profiles.arona-harness.secrets]` に
+暗号化して保存する。
+
+```sh
+fnox -c "$HOME/.config/fnox/config.toml" -P arona-harness \
+  set --global --provider age ARONA_API_KEY
+```
+
+利用はグローバル設定とプロファイルを明示し、トップレベルの設定値を取り込まない。
+テストコマンドは `fnox exec` の後ろに置き、値は表示せず環境変数として使う。
+Orca 経由の DSH（ACP）でも同じコマンドを使い、プロジェクトごとに設定や暗号文をコピーしない。
+
+```sh
+fnox -c "$HOME/.config/fnox/config.toml" -P arona-harness --no-defaults \
+  exec -- <テストコマンド>
+```
+
+`--no-defaults` はトップレベルの設定値を外すだけで、親シェルに既に export されている
+環境変数は消さない。`ARONA_API_KEY` を手動で export しない。
+
+`FNOX_CONFIG_DIR` や `XDG_CONFIG_HOME` を替える場合は、age 鍵の自動検出もその設定ディレクトリを
+参照するため、登録・更新・利用・削除で同じディレクトリを使う。
+
+有効期限と利用金額の上限を設定した検証専用キーだけを使う。値は端末、ログ、会話へ出力しない。
+使い終わったら発行元で先にキーを失効させ、その後で設定から削除する。
+
+```sh
+fnox -c "$HOME/.config/fnox/config.toml" -P arona-harness \
+  remove --global ARONA_API_KEY
+```
+
+fnox は保存時の暗号化と実行時の受け渡しを担当し、同一ユーザー権限で動くエージェントから
+秘密情報を隔離しない。DSH のプロバイダ認証や Orca の設定は fnox へ移さない。
+
 ### Docker Sandboxes（検証中）
 
 WSL と NixOS 向け Home Manager に `sbx` を導入し、Nix 開発環境用 Kit を
