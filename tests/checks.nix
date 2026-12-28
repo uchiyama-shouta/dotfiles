@@ -97,6 +97,32 @@ in
           '+lua dofile("${./neovim-smoke.lua}")'
         touch $out
       '';
+  fnox-age =
+    let
+      hasFnox = host: builtins.elem pkgs.fnox host.home.packages;
+      hasAge = host: builtins.elem pkgs.age host.home.packages;
+    in
+    assert pkgs.lib.assertMsg (hasFnox hostConfigs.shota-nixos)
+      "shota-nixos: fnox is missing from home.packages";
+    assert pkgs.lib.assertMsg (hasAge hostConfigs.shota-nixos)
+      "shota-nixos: age is missing from home.packages";
+    assert pkgs.lib.assertMsg (!hasFnox cfg) "shouta-wsl: fnox must stay NixOS-only";
+    assert pkgs.lib.assertMsg (!hasAge cfg) "shouta-wsl: age must stay NixOS-only";
+    pkgs.runCommand "dotfiles-fnox-age-smoke"
+      {
+        nativeBuildInputs = with pkgs; [
+          bash
+          coreutils
+          shellcheck
+          fnox
+          age
+        ];
+      }
+      ''
+        shellcheck -s bash ${./fnox-age-smoke.sh}
+        bash ${./fnox-age-smoke.sh}
+        touch $out
+      '';
   shell-git =
     pkgs.runCommand "dotfiles-shell-git-smoke"
       {
