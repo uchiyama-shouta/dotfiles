@@ -113,13 +113,10 @@ in
         nativeBuildInputs = with pkgs; [
           bash
           coreutils
-          gnugrep
           shellcheck
           fnox
           age
         ];
-        FNOX_VERSION = pkgs.fnox.version;
-        AGE_VERSION = pkgs.age.version;
       }
       ''
         shellcheck -s bash ${./fnox-age-smoke.sh}
