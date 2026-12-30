@@ -20,7 +20,7 @@ Nix + home-manager による個人設定管理リポジトリ。
 ## ルール
 
 - `home-manager switch` / `nixos-rebuild switch` はユーザー自身が実行する。AI はコマンドを提案するだけにする。
-- グローバル指示は `agents/AGENTS.md` に書く。`codex/default.nix` が `home.file.".codex/AGENTS.md"`、`opencode/default.nix` が `xdg.configFile."opencode/AGENTS.md"` として配備する。
+- グローバル指示は `agents/AGENTS.md` に書く。`codex/default.nix` が `home.file.".codex/AGENTS.md"`、`opencode/default.nix` が `xdg.configFile."opencode/AGENTS.md"`、`dsh/default.nix` が `home.file.".dsh/AGENTS.md"` として配備する。
 - リポジトリ固有の指示はこのファイルに書く。Codex / OpenCode / DSH が読む。
 
 ## 通常ワークフロー

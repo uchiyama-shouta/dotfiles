@@ -58,6 +58,7 @@ NixOS と WSL の共通設定に DSH を導入する。適用後に `dsh-install
 Web と ACP にプラグインを導入し、`dsh web --no-open` で Web UI を起動する。
 ネイティブ版pstackは `dsh-install-pstack` で追加する。実装にDeepSeek 1214、判断・レビューにGPTを使い、
 Poteto workflowとAgent Teamsは既定で無効にする。
+グローバル指示は `~/.dsh/AGENTS.md` に配備する。`DSH_HOME` を変更する場合は手動でコピーする。
 ChatGPT OAuth、OpenRouter、pstack、OS サンドボックスの使い方は [DSH 導入ガイド](docs/dsh.md) を参照。
 
 ### Orca（NixOS）

@@ -13,6 +13,8 @@ dsh web --no-open
 `dsh-install-chatgpt` は DSH の CLI を使い、Web と ACP の両方に固定バージョンのプラグインを入れる。
 Home Manager の適用中に npm へ接続したり、既存のプロファイルマニフェストを置き換えたりはしない。
 初回は npm レジストリから DSH 本体と ChatGPT プラグインを取得する。
+グローバル指示は [agents/AGENTS.md](../agents/AGENTS.md) を `~/.dsh/AGENTS.md` に配備する。
+`DSH_HOME` を変更する場合はこのファイルを新しい保存先へ手動でコピーする。
 端末に表示された URL をブラウザーで開く。既定の待ち受け先は `127.0.0.1:3080`。
 ポートが使用中なら `dsh web --no-open --port 3081` で変更できる。終了は起動した端末で Ctrl+C。
 
