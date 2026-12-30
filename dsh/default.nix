@@ -45,14 +45,18 @@ let
   profiles = "${config.home.homeDirectory}/.dsh/profiles";
 in
 {
-  home.packages = [
-    dsh
-    installChatgpt
-    installPstack
-  ];
+  home = {
+    packages = [
+      dsh
+      installChatgpt
+      installPstack
+    ];
 
-  home.activation.dshProfilePatches = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run ${lib.getExe syncProfilePatch} ${lib.escapeShellArg "${profiles}/web/cordis.patch.yml"} ${./web.patch.yml} web
-    run ${lib.getExe syncProfilePatch} ${lib.escapeShellArg "${profiles}/acp/cordis.patch.yml"} ${./acp.patch.yml} acp
-  '';
+    file.".dsh/AGENTS.md".source = ../agents/AGENTS.md;
+
+    activation.dshProfilePatches = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      run ${lib.getExe syncProfilePatch} ${lib.escapeShellArg "${profiles}/web/cordis.patch.yml"} ${./web.patch.yml} web
+      run ${lib.getExe syncProfilePatch} ${lib.escapeShellArg "${profiles}/acp/cordis.patch.yml"} ${./acp.patch.yml} acp
+    '';
+  };
 }

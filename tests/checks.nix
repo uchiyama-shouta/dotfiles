@@ -57,6 +57,7 @@ in
     pkgs.lib.concatMapStringsSep "\n" (host: ''
       cmp ${hostConfigs.${host}.home-files}/.codex/AGENTS.md ${../agents/AGENTS.md}
       cmp ${hostConfigs.${host}.home-files}/.config/opencode/AGENTS.md ${../agents/AGENTS.md}
+      cmp ${hostConfigs.${host}.home-files}/.dsh/AGENTS.md ${../agents/AGENTS.md}
     '') (builtins.attrNames hostConfigs)
     + ''
       touch $out

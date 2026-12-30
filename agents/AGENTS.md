@@ -1,6 +1,6 @@
 # Global instructions
 
-Codex と OpenCode の両方から読み込まれる共通のグローバル指示。
+Codex、OpenCode、DSH に読み込まれる共通のグローバル指示。
 
 ## 応答
 
