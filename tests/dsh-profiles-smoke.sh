@@ -70,7 +70,7 @@ cmp "$web" "$TMPDIR/web-first"
 test ! -e "$HOME/.dsh/pstack-models.json"
 test ! -e "$HOME/.dsh/pstack-settings.json"
 for profile in web acp; do
-  printf '{"private":true,"dependencies":{"dsh-pstack":"0.5.2","other-plugin":"1.2.3"},"dsh":{"profile":{"bundles":["dsh-pstack"]}}}\n' > "$HOME/.dsh/profiles/$profile/package.json"
+  printf '{"private":true,"dependencies":{"dsh-pstack":"test-version","other-plugin":"1.2.3"},"dsh":{"profile":{"bundles":["dsh-pstack"]}}}\n' > "$HOME/.dsh/profiles/$profile/package.json"
 done
 bash "$activate"
 models=$HOME/.dsh/pstack-models.json

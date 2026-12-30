@@ -53,8 +53,9 @@ dsh-install-chatgpt
 dsh-install-pstack
 ```
 
-[dsh-pstack 0.5.2](https://github.com/l246804/dsh-pstack/tree/v0.5.2) をWeb・ACPに追加する。
-DSH 0.2.2-rc.5とChatGPTプラグイン0.1.24を維持し、DSH専用Node.jsを24.22.1に固定する。
+[dsh-pstack](https://github.com/l246804/dsh-pstack) をWeb・ACPに追加する。
+DSH本体、DSH専用Node.js、ChatGPTプラグインとpstackプラグインのバージョンは
+[versions.nix](../dsh/versions.nix) で管理する。
 ダウンロードはこの導入コマンドで行い、Home Manager適用時には行わない。
 別の保存先を使う場合は `DSH_HOME` に絶対パスを指定する。Home Managerの管理対象は `~/.dsh` のみ。
 
