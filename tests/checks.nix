@@ -1,7 +1,14 @@
 { pkgs, self }:
 let
   cfg = self.homeConfigurations.shouta-wsl.config;
+  dshVersions = import ../dsh/versions.nix;
   dsh = import ../dsh/launcher.nix { inherit pkgs; };
+  dshPackageByName =
+    name:
+    let
+      matches = builtins.filter (package: (package.name or "") == name) cfg.home.packages;
+    in
+    if matches == [ ] then throw "missing DSH package: ${name}" else builtins.head matches;
   codexMutableActivation = pkgs.writeShellScript "dotfiles-codex-activation" ''
     set -euo pipefail
     ${cfg.lib.bash.initHomeManagerLib}
@@ -220,6 +227,17 @@ in
         bash ${./dsh-profiles-smoke.sh} ${dshProfileActivation}
         touch $out
       '';
+  dsh-versions =
+    let
+      installChatgpt = dshPackageByName "dsh-install-chatgpt";
+      installPstack = dshPackageByName "dsh-install-pstack";
+    in
+    pkgs.runCommand "dotfiles-dsh-versions" { } ''
+      grep -F '@deepseek-ai/dsh@${dshVersions.dsh}' ${pkgs.dsh}/bin/dsh
+      grep -F 'dsh-plugin-chatgpt@${dshVersions.chatgptPlugin}' ${installChatgpt}/bin/dsh-install-chatgpt
+      grep -F 'dsh-pstack@${dshVersions.pstackPlugin}' ${installPstack}/bin/dsh-install-pstack
+      touch $out
+    '';
   codex-settings =
     pkgs.runCommand "dotfiles-codex-mutable-settings"
       {

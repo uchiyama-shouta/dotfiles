@@ -5,6 +5,7 @@
   ...
 }:
 let
+  versions = import ./versions.nix;
   dsh = import ./launcher.nix { inherit pkgs; };
   syncProfilePatch = pkgs.writeShellApplication {
     name = "dsh-sync-profile-patch";
@@ -23,7 +24,7 @@ let
     name = "dsh-install-chatgpt";
     text = ''
       for profile in web acp; do
-        ${lib.getExe dsh} plugin --profile "$profile" add dsh-plugin-chatgpt@0.1.24 --save-exact
+        ${lib.getExe dsh} plugin --profile "$profile" add dsh-plugin-chatgpt@${versions.chatgptPlugin} --save-exact
       done
     '';
   };
@@ -32,7 +33,7 @@ let
     text = ''
       dsh_home="''${DSH_HOME:-$HOME/.dsh}"
       for profile in web acp; do
-        ${lib.getExe dsh} plugin --profile "$profile" add dsh-pstack@0.5.2 --save-exact
+        ${lib.getExe dsh} plugin --profile "$profile" add dsh-pstack@${versions.pstackPlugin} --save-exact
         case "$profile" in
           web) profile_patch=${./web.patch.yml} ;;
           acp) profile_patch=${./acp.patch.yml} ;;

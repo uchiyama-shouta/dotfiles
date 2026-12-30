@@ -284,7 +284,7 @@ nix build --no-link path:.#nixosConfigurations.shota-nixos.config.system.build.t
 ```
 
 `nix fmt`でNix、`nix develop --command stylua neovim/nvim tests`でLuaを整形する。
-CIは2ホストの評価Warning、ビルド、必須CLI導入、隔離したNeovim・SSH署名・シェルの実動作を検証する。
+CIは2ホストの評価Warning、ビルド、必須CLI導入、隔離したNeovim・SSH署名・シェル・fnox・DSHプロファイル・Codex/OpenCode設定の実動作、Orcaのパッケージ配置を検証する。
 
 ## ホスト別の導入・適用
 
@@ -404,4 +404,4 @@ LANが変わった場合はホスト設定の許可ネットワークを更新�
 Home Managerは前世代の`activate`を実行、NixOSは`sudo nixos-rebuild switch --rollback`で戻す。
 起動に失敗した場合はboot menuから前世代を選択する。
 
-監査と対応状況は[監査レポート](docs/dotfiles-audit-2026-10-07.md)に記録する。
+2026-10-07時点の監査と対応状況は[監査レポート](docs/dotfiles-audit-2026-10-07.md)に記録する。
